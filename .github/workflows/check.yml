@@ -2,7 +2,6 @@ name: weekly Japan data check
 
 on:
   schedule:
-    # Every Monday 00:30 UTC (09:30 JST)
     - cron: '30 0 * * 1'
   workflow_dispatch: {}
 
@@ -19,8 +18,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install requests
-        run: pip install requests
+      - name: Install dependencies
+        run: pip install requests pypdf
+
+      - name: Fetch official source counts and compare with the page
+        run: |
+          python fetch_official.py || echo "::warning::Official source values differ from the WikiProject page. Update the page if the official source is current."
+        continue-on-error: true
 
       - name: Sync expected counts from the WikiProject page
         id: sync
@@ -48,5 +52,4 @@ jobs:
       - name: Report summary
         if: always()
         run: |
-          echo "Checker output above. FAIL rows = page expectation vs current data mismatch." >> "$GITHUB_STEP_SUMMARY"
-          echo "Expected values are synced from the WikiProject page every run." >> "$GITHUB_STEP_SUMMARY"
+          echo "Official-source check runs first (official list vs page). Page-sync updates expected values. The checker compares page expectations against live data." >> "$GITHUB_STEP_SUMMARY"
