@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install requests pypdf
+        run: pip install requests pypdf openpyxl
 
       - name: Fetch official source counts and compare with the page
         run: |
