@@ -1,0 +1,7 @@
+# expected_result_count: 173
+SELECT ?item WHERE {
+  ?item wdt:P31 wd:Q4174776 .
+  MINUS { ?item wdt:P576 [] }
+  MINUS { ?item wdt:P1366 [] }
+  MINUS { ?item wdt:P17 ?c . FILTER(?c != wd:Q17) }
+}

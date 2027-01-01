@@ -1,0 +1,38 @@
+name: weekly Japan data check
+
+on:
+  schedule:
+    # Every Monday 00:30 UTC (09:30 JST)
+    - cron: '30 0 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Run official Govdirectory expected-count checker
+        run: python check-expected-results-count.py --path queries/
+        continue-on-error: true
+
+      - name: Commit report
+        run: |
+          git config user.name "govdirectory-japan-checker"
+          git config user.email "actions@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "weekly check: $(date +%F)" || true
+            git push || true
+          fi
