@@ -22,17 +22,31 @@ jobs:
       - name: Install requests
         run: pip install requests
 
+      - name: Sync expected counts from the WikiProject page
+        id: sync
+        run: |
+          python sync_expected.py || true
+          git add queries/
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit page-synced expectations
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "govdirectory-japan-checker"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "sync expected counts from WikiProject page ($(date +%F))"
+          git push
+
       - name: Run official Govdirectory expected-count checker
         run: python check-expected-results-count.py --path queries/
         continue-on-error: true
 
-      - name: Commit report
+      - name: Report summary
+        if: always()
         run: |
-          git config user.name "govdirectory-japan-checker"
-          git config user.email "actions@users.noreply.github.com"
-          if git diff --cached --quiet; then
-            echo "No changes"
-          else
-            git commit -m "weekly check: $(date +%F)" || true
-            git push || true
-          fi
+          echo "Checker output above. FAIL rows = page expectation vs current data mismatch." >> "$GITHUB_STEP_SUMMARY"
+          echo "Expected values are synced from the WikiProject page every run." >> "$GITHUB_STEP_SUMMARY"
