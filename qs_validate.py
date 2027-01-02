@@ -24,6 +24,14 @@ def validate(path: str) -> list[str]:
         if l.startswith('/*'):
             errors.append(f'line {i}: standalone /* */ comment is NOT supported: {l[:60]}')
             continue
+        if l.startswith('-STATEMENT'):
+            # -STATEMENT|Qxx$guid — statement-ID removal (QS 3.0)
+            rest = l[len('-STATEMENT|'):]
+            if not rest.count('|') == 0:
+                errors.append(f'line {i}: -STATEMENT must have exactly 2 fields: {l[:60]}')
+            elif not re.match(r'^Q\d+\$[0-9a-fA-F-]+$', rest):
+                errors.append(f'line {i}: bad statement GUID: {l[:60]}')
+            continue
         parts = l.split('|')
         if len(parts) < 3:
             errors.append(f'line {i}: too few fields (need QID|P|value): {l[:60]}')
